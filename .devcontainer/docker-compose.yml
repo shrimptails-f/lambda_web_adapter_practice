@@ -1,0 +1,17 @@
+version: "3"
+services:
+  go:
+    build:
+      context: ../
+      dockerfile: .devcontainer/infra/go/Dockerfile
+      args:
+        - APP_ROOT=$APP_ROOT
+    env_file:
+      - .env
+    tty: true
+    ports:
+      - 8081:8081
+    volumes:
+      - ../:$APP_ROOT
+      - ~/.gitconfig:/root/.gitconfig
+

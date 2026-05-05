@@ -1,0 +1,12 @@
+.env
+
+# ビルドファイル
+main
+
+# node
+node_modules
+
+# 恐らくWindowsユーザーに使用中と解釈されWSL2配置時にgit configコマンドが失敗してしまうのでマウントした際の差分を無視する用。
+.gitconfig
+
+.claude-local
