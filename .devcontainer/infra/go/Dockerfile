@@ -1,44 +1,60 @@
-FROM golang:1.25.2-alpine3.22
+FROM golang:1.25.2-bookworm
 
 ARG APP_ROOT
 
 ENV TZ=Asia/Tokyo \
     LANG=ja_JP.UTF-8 \
     LANGUAGE=ja_JP:ja \
-    LC_ALL=ja_JP.UTF-8 \
-    MUSL_LOCPATH=/usr/share/i18n/locales/musl
+    LC_ALL=ja_JP.UTF-8
 
 # 共通パッケージをまとめてインストール
-RUN apk add --no-cache \
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      awscli \
       bash \
-      build-base \
+      build-essential \
       ca-certificates \
       curl \
+      docker.io \
       git \
       gnupg \
       keychain \
-      musl-locales \
-      musl-locales-lang \
+      locales \
       nodejs \
       npm \
       python3 \
-      redis \
+      redis-tools \
       ripgrep \
       sudo \
       tzdata \
+      unzip \
       vim && \
-    cp /usr/share/zoneinfo/${TZ} /etc/localtime && \
+    ln -snf /usr/share/zoneinfo/${TZ} /etc/localtime && \
     echo "${TZ}" > /etc/timezone && \
+    sed -i '/^# *ja_JP.UTF-8 UTF-8/s/^# *//' /etc/locale.gen && \
+    locale-gen ja_JP.UTF-8 && \
     update-ca-certificates && \
-    arch="$(apk --print-arch)" && \
+    arch="$(dpkg --print-architecture)" && \
     case "${arch}" in \
-      x86_64) task_arch='amd64' ;; \
-      aarch64) task_arch='arm64' ;; \
+      amd64) task_arch='amd64' ;; \
+      arm64) task_arch='arm64' ;; \
       *) echo "unsupported architecture: ${arch}" >&2; exit 1 ;; \
     esac && \
-    curl -sL "https://github.com/go-task/task/releases/download/v3.9.0/task_linux_${task_arch}.tar.gz" | tar -xz -C /usr/local/bin task
+    curl -sL "https://github.com/go-task/task/releases/download/v3.9.0/task_linux_${task_arch}.tar.gz" | tar -xz -C /usr/local/bin task && \
+    rm -rf /var/lib/apt/lists/*
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
+
+RUN arch="$(dpkg --print-architecture)" && \
+    case "${arch}" in \
+      amd64) sam_arch='x86_64' ;; \
+      arm64) sam_arch='arm64' ;; \
+      *) echo "unsupported architecture: ${arch}" >&2; exit 1 ;; \
+    esac && \
+    curl -L "https://github.com/aws/aws-sam-cli/releases/latest/download/aws-sam-cli-linux-${sam_arch}.zip" -o /tmp/aws-sam-cli.zip && \
+    unzip -q /tmp/aws-sam-cli.zip -d /tmp/sam-installation && \
+    /tmp/sam-installation/install --install-dir /usr/local/aws-sam-cli --bin-dir /usr/local/bin && \
+    rm -rf /tmp/aws-sam-cli.zip /tmp/sam-installation
 
 ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt \
     REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt \
@@ -50,11 +66,11 @@ RUN go install github.com/air-verse/air@latest && \
     go install honnef.co/go/tools/cmd/staticcheck@latest && \
     go install golang.org/x/tools/gopls@latest && \
     go install github.com/fatih/gomodifytags@latest && \
-    go install github.com/rinchsan/gosimports/cmd/gosimports@latest 
+    go install github.com/rinchsan/gosimports/cmd/gosimports@latest
 
 # 開発ユーザー作成
-RUN addgroup -g 1000 dev && \
-    adduser -D -u 1000 -G dev -s /bin/bash dev && \
+RUN groupadd --gid 1000 dev && \
+    useradd --uid 1000 --gid dev --shell /bin/bash --create-home dev && \
     chown -R dev:dev /home/dev && \
     chown -R dev:dev /go/pkg/
 

@@ -4,4 +4,3 @@ model_reasoning_effort = "xhigh"
 [mcp_servers.serena]
 startup_timeout_sec = 60
 command = "uvx"
-args = ["--from", "git+https://github.com/oraios/serena", "serena", "start-mcp-server", "--context", "codex"]

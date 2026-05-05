@@ -1,0 +1,33 @@
+# Lambda Web Adapter の PoC 用 SAM テンプレートです。
+# Lambda 関数本体、コンテナビルド方法、環境変数、Function URL の公開設定をまとめて定義します。
+
+AWSTemplateFormatVersion: "2010-09-09" # CloudFormation テンプレートの形式バージョンです。SAM テンプレートでも定型で置かれます。
+Transform: AWS::Serverless-2016-10-31 # SAM の短縮記法を有効にします。これにより AWS::Serverless::* のリソースを使えます。
+
+# このテンプレートで作成する AWS リソース群です。
+Resources:
+  GoWebAdapterFunction: # Lambda 関数の論理名です。AWS 上の実名ではなく、テンプレート内で参照するための名前です。
+    Type: AWS::Serverless::Function # SAM の Lambda 関数リソースを表します。
+    Properties:
+      PackageType: Image # ZIP ではなく、コンテナイメージとして Lambda をデプロイします。
+      Architectures: # Lambda の CPU アーキテクチャです。Dockerfile 側の GOARCH と合わせます。
+        - arm64
+      MemorySize: 512 # 関数に割り当てるメモリ量(MB)です。Lambda はメモリ量に応じて CPU 性能も変わります。
+      Timeout: 10 # 1 リクエストあたりの最大実行時間(秒)です。これを超えるとタイムアウトします。
+      FunctionUrlConfig: # Lambda Function URL を作成して、HTTP で直接アクセスできるようにします。
+        AuthType: NONE # 認証なしで公開します。PoC では簡単ですが、本番では要注意です。
+      Environment: # コンテナ内で動くアプリと Lambda Web Adapter に渡す環境変数です。
+        Variables:
+          PORT: "8081" # Go アプリ本体が待ち受けるポート番号です。
+          AWS_LWA_PORT: "8081" # Lambda Web Adapter がリクエスト転送先として使うポート番号です。PORT と合わせます。
+          AWS_LWA_READINESS_CHECK_PATH: "/health" # アプリ起動確認のために Lambda Web Adapter が叩くパスです。
+    Metadata: # sam build がコンテナイメージを作るための補助情報です。
+      Dockerfile: Dockerfile # 使用する Dockerfile のパスです。
+      DockerContext: . # docker build を実行するコンテキストです。
+      DockerTag: go-lwa-poc # ローカルビルド時に使うイメージタグです。
+
+# デプロイ後に確認しやすい値を出力します。
+Outputs:
+  FunctionUrl: # 作成された Lambda Function URL の出力名です。
+    Description: Lambda Function URL # この出力値の説明文です。
+    Value: !GetAtt GoWebAdapterFunctionUrl.FunctionUrl # Lambda Function URL の実際の URL を取得して出力します。

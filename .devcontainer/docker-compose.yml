@@ -9,9 +9,11 @@ services:
     env_file:
       - .env
     tty: true
+    group_add:
+      - "0"
     ports:
       - 8081:8081
     volumes:
       - ../:$APP_ROOT
       - ~/.gitconfig:/root/.gitconfig
-
+      - /var/run/docker.sock:/var/run/docker.sock

@@ -10,3 +10,5 @@ node_modules
 .gitconfig
 
 .claude-local
+.aws-sam
+samconfig.toml
