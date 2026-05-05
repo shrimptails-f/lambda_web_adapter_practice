@@ -55,3 +55,30 @@ Description         Lambda Function URL
 Value               https:/hogehoge.lambda-url.ap-northeast-1.on.aws/  
 -------------------------------------------------------------------------------------------------
 ```
+
+# 削除手順
+## SAMで削除
+```bash
+sam delete
+```
+
+`samconfig.toml` がある場合は、その設定を使ってスタックを削除できます。
+スタック名を明示する場合は以下です。
+
+```bash
+sam delete --stack-name go-lwa-poc
+```
+
+## AWS Consoleで削除
+AWS SAMでデプロイしたリソースはCloudFormationスタックとして管理されます。
+そのため、AWS Consoleでは以下を確認してください。
+
+1. CloudFormation
+2. Stacks
+3. `go-lwa-poc` を選択
+4. Delete
+
+## 削除後の確認
+- Lambda関数は `Lambda > Functions` で確認
+- Function URLは対象Lambdaの設定画面で確認
+- ECRのイメージやリポジトリが残っていないか `ECR > Repositories` で確認
